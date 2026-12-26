@@ -1,0 +1,99 @@
+<!doctype html><html lang=zh-Hant><meta charset=utf-8><title>WireCut • 線切割工作台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a111b;color:#e3ebf4;font:14px "Segoe UI","Microsoft JhengHei",sans-serif;min-width:880px}header,footer,nav,.row{display:flex;align-items:center;gap:9px}header,footer{padding:0 20px;background:#121d2b;height:68px}b{font-size:21px;letter-spacing:-.6px}i{color:#55e1c3;font-style:normal}small,#info{color:#98acbf}button,select,input{font:inherit;color:inherit;background:#1c2b3d;border:1px solid #33475c;border-radius:7px;padding:8px 11px;cursor:pointer}button:hover,button.on{border-color:#55e1c3;color:#55e1c3}button:disabled{opacity:.4;cursor:default}.primary{background:#62e4c9;color:#082820!important;font-weight:bold}main{display:grid;grid-template-columns:1fr 305px;height:calc(100vh - 136px);min-height:500px}article{position:relative}canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:crosshair}nav,#hud,#note{position:absolute;left:18px;top:16px}#hud{top:auto;bottom:16px;font:13px Consolas;color:#a6b9ce;pointer-events:none}#note{top:65px;color:#ffc06b;background:#101b29;max-width:90%}aside{overflow:auto;background:#101b29;padding:17px;border-left:1px solid #263649}h3{font-size:14px;margin:18px 0 10px;border-top:1px solid #29394a;padding-top:14px}.grow{flex:1}#summary{background:#182838;border-radius:9px;padding:13px;line-height:1.9}label{display:block;padding:4px;overflow-wrap:anywhere}input{accent-color:#58dbc0}#queue button{display:block;width:100%;text-align:left;margin:5px 0;font:14px Consolas,"Microsoft JhengHei"}#queue{max-height:250px;overflow:auto}#warn{color:#ffbc70;font-size:13px;line-height:1.6}p{line-height:1.7;color:#91a6bb;font-size:13px}#seek{min-width:90px}#name{max-width:21vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+</style>
+<header><b><i>◩</i> WireCut</b><small>v0.3　本機處理</small><span class=grow id=name></span><select id=demo><option disabled>選擇範例</option><option>多孔模板</option><option>齒輪輪廓</option><option>沖壓模具</option><option>異形滑塊</option><option>多件排列</option><option>上下異形</option><option>斷線與重疊</option></select><input hidden type=file id=file accept=".dxf"><button onclick="file.click()">＋ 開啟 DXF</button><button class=primary id=save>匯出輪廓</button></header>
+<main><article><canvas id=cv></canvas><nav><button id=fit>⊞ 全圖</button><button id=ruler>↔ 量測</button><button id=order>自動排序</button><button id=show class=on>顯示路徑</button></nav><div id=note></div><div id=hud></div></article>
+<aside><div class=row style="margin-bottom:9px"><strong>FANUC</strong><select class=grow id=machine aria-label="機台"><option value="">未指定機台</option><option value="1">1 號機 · A 組</option><option value="2">2 號機 · A 組</option><option value="3">3 號機 · A 組</option><option value="5">5 號機 · B 組</option></select></div><details style="margin-bottom:14px"><summary style="cursor:pointer;color:#62e4c9">四台共用 NC 檔 · 型號設定</summary><label>A 組　1、2、3 號機<input style="width:100%" id=modelA maxlength=60 placeholder="型號待補"></label><label>B 組　5 號機<input style="width:100%" id=modelB maxlength=60 placeholder="型號待補"></label><small id=storageNote>型號僅存於此瀏覽器。機台選擇只作標記，不改變路徑。</small></details><div id=summary></div><div id=warn></div><h3>圖層</h3><div id=layers></div><h3>切割順序　<small>預設順時針</small></h3><div class=row><button id=up>↑ 提前</button><button id=down>↓ 延後</button><button id=reverse>反向</button><button id=skip>略過</button></div><div id=queue></div><p id=info></p><h3>預覽設定</h3><label>引入長度 <input type=number min=0 max=100 step=.5 value=2 id=lead style="width:75px"> mm</label><p>綠點為內孔穿線候選或外框進線位置，橘線為引入，虛線表示移動。依包含層數推定內外，未檢查材料、夾具與干涉。</p><small>共用 FANUC NC · 尚未開放輸出</small><p>僅供幾何預覽。曲線以折線近似，匯出僅含可見且啟用的封閉輪廓，無補正、無加工碼。請勿直接上機。</p></aside></main>
+<footer><button id=play class=primary>▶ 模擬</button><button id=reset>↺</button><input class=grow type=range id=seek min=0 max=1000 value=0><span id=pct>0%</span><select id=speed><option>1×</option><option>3×</option><option>10×</option></select><small>滾輪縮放 · 拖曳平移 · 拖入新 DXF 會取代目前圖面</small></footer>
+<script>
+const $=id=>document.getElementById(id),ctx=cv.getContext('2d'),pi=Math.PI,D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),fmt=x=>x.toFixed(2),arc=(x,y,r,a=0,b=2*pi,n=Math.ceil(Math.abs(b-a)*32))=>Array.from({length:n+1},(_,i)=>[x+r*Math.cos(a+(b-a)*i/n),y+r*Math.sin(a+(b-a)*i/n)]),box=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],len=p=>p.slice(1).reduce((s,v,i)=>s+D(v,p[i]),0),inside=([x,y],p)=>p.slice(1).reduce((c,[u,v],i)=>{let [a,b]=p[i];return (v>y)!=(b>y)&&x<(a-u)*(y-v)/(b-v)+u?!c:c},false)
+let raw=[],parts=[],bad=[],layersOff=new Set(),sel,zoom=1,X=0,Y=0,measure=[],drag,playing=false,track=[],total=0,msg='',dual=false
+function sample(k){
+let a=[],add=(p,l='CUT')=>a.push({p,l}),hole=(x,y,r)=>add(arc(x,y,r),'HOLES'),slot=(x,y,w,r)=>{let p=[...arc(x+w,y,r,-pi/2,pi/2),...arc(x,y,r,pi/2,1.5*pi)];add([...p,p[0]],'SLOTS')}
+if(k==1){let p=Array.from({length:96},(_,i)=>arc(0,0,i%4<2?48:41,i*pi/48,i*pi/48,1)[0]);add([...p,p[0]]);hole(0,0,13);for(let i=0;i<6;i++)hole(28*Math.cos(i*pi/3),28*Math.sin(i*pi/3),4)}
+else if(k==4){for(let x of [0,65,130])for(let y of [0,45]){add(box(x,y,55,35));slot(x+15,y+17,25,6)}}
+else if(k==5){add(box(0,0,120,80),'下輪廓');add([[18,8],[98,20],[112,65],[8,72],[18,8]],'上輪廓')}
+else if(k==6){add([[0,0],[70,0],[70,50],[0,50],[0,3]]);add([[0,0],[70,0]]);hole(32,22,8)}
+else{add([[0,8],[8,0],[152,0],[160,8],[160,92],[152,100],[8,100],[0,92],[0,8]]);for(let x of [12,148])for(let y of [12,88])hole(x,y,4)
+if(k==0){hole(80,50,19);for(let x of [32,110])for(let y of [30,70])slot(x,y,18,6)}
+if(k==2)for(let x=30;x<=130;x+=20)add(box(x-5,25,10,50),'DIE')
+if(k==3)add([[35,25],[110,25],...arc(110,45,20,-pi/2,pi/2),[80,65],[65,80],[35,80],[35,25]],'SLIDE')}
+loadData(a,demo.options[k+1].text,k==5?'上下輪廓疊圖，未配對四軸，請單獨檢視各層。':'',k==5)}
+demo.onchange=()=>sample(demo.selectedIndex-1)
+function loadData(a,title,m='',two=false){measure=[];raw=a;msg=m;dual=two;$('name').textContent=title;layersOff.clear();layers.replaceChildren();for(let l of new Set(a.map(q=>q.l))){let t=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=true;c.onchange=()=>{c.checked?layersOff.delete(l):layersOff.add(l);build()};t.append(c,' '+l);layers.append(t)}build();fitView()}
+function winding(p){let [x,y]=p[0];return p.slice(1).reduce((s,[u,v],i)=>s+(p[i][0]-x)*(v-y)-(p[i][1]-y)*(u-x),0)}function build(){measure=[];
+parts=[];bad=[];let open=[],seen=new Set(),dup=0,keys=new Set(),over=0
+for(let {p,l} of raw)if(!layersOff.has(l)){
+let key=p.map(a=>a.map(x=>x.toFixed(6)).join()).join('|'),inv=key.split('|').reverse().join('|');if(seen.has(key)||seen.has(inv)){dup++;continue}seen.add(key)
+for(let i=1;i<p.length;i++){let s=[p[i-1].join(),p[i].join()].sort().join('|');if(keys.has(s))over++;keys.add(s)}
+if(D(p[0],p.at(-1))<1e-7)close(p,l);else open.push({p,l})}
+function close(p,l){if(p.length<4){bad.push(p);return}p=[...p.slice(0,-1),p[0]];if(winding(p)>0)p.reverse();parts.push({p,l,size:len(p)})}
+while(open.length){let {p,l}=open.pop();p=p.slice();for(let end=0;end<2;end++){while(D(p[0],p.at(-1))>1e-7){let hits=open.filter(o=>o.l==l&&[o.p[0],o.p.at(-1)].some(v=>D(v,p.at(-1))<1e-7));if(hits.length!=1)break;let o=hits[0];open.splice(open.indexOf(o),1);p=p.concat((D(o.p[0],p.at(-1))<1e-7?o.p:o.p.slice().reverse()).slice(1))}p.reverse()}if(D(p[0],p.at(-1))<1e-7)close(p,l);else bad.push(p)}
+for(let q of parts)q.depth=dual?0:parts.filter(r=>r!==q&&inside(q.p[0],r.p)).length
+warn.textContent=[msg,bad.length?'紅色開放鏈或退化圖形 '+bad.length:'',dup?'完全重複已略過 '+dup:'',over?'重合線段 '+over:''].filter(Boolean).join(' · ');sortParts()}
+function sortParts(){let left=parts.slice(),v=[0,0];parts=[];while(left.length){left.sort((a,b)=>b.depth-a.depth||D(v,a.p[0])-D(v,b.p[0]));let q=left.shift();parts.push(q);v=q.p[0]}sel=parts[0];refresh()}
+order.onclick=sortParts
+function stop(){playing=false;play.textContent='▶ 模擬';seek.value=0}
+function locked(){return dual&&layersOff.size==0}
+function refresh(){stop();track=[];total=0;queue.replaceChildren();let n=0
+for(let q of parts){let p=q.p,a=p[0],b=p[1],d=D(a,b)||1,h=Math.min(100,Math.max(0,+lead.value)),u=[(a[1]-b[1])/d,(b[0]-a[0])/d],mid=mix(a,b,.5),inner=q.depth%2,side=inside(mid.map((x,i)=>x+u[i]*.00001),p)==!!inner?1:-1
+q.start=mid.map((x,i)=>x+side*h*u[i]);q.path=[q.start,mid,...p.slice(1),mid];q.id=q.off?'—':++n
+let el=document.createElement('button');el.textContent=q.id+' '+(winding(p)<0?'↻ 順時針':winding(p)>0?'↺ 逆時針':'方向未定')+' '+(dual?q.l:inner?'內孔':'外框')+'　'+fmt(q.size)+' mm';if(q==sel)el.className='on';el.onclick=()=>choose(q);queue.append(el)
+if(!q.off)for(let i=1;i<q.path.length;i++){let x=q.path[i-1],y=q.path[i],s=D(x,y);if(s){track.push({x,y,t:total,s});total+=s}}}
+summary.innerHTML='封閉輪廓　<i>'+parts.length+'</i>　啟用　<i>'+n+'</i><br><b>'+fmt(parts.reduce((s,q)=>s+(q.off?0:q.size),0))+'</b> mm<br><small>輪廓總長 · 不含引入與移動</small>'
+play.disabled=seek.disabled=save.disabled=!total||locked();up.disabled=!sel||sel===parts[0];down.disabled=!sel||sel===parts.at(-1);reverse.disabled=skip.disabled=!sel;skip.textContent=sel?.off?'恢復':'略過';info.textContent=sel?sel.l+' · '+(locked()?'疊圖模式':'進線候選 ('+sel.start.map(fmt).join(', ')+')'):'沒有封閉輪廓';draw()}
+function choose(q){sel=q;[...queue.children].forEach((e,i)=>e.classList.toggle('on',parts[i]==q));let e=queue.querySelector('.on');if(e)queue.scrollTop=e.offsetTop-queue.firstChild.offsetTop;up.disabled=q==parts[0];down.disabled=q==parts.at(-1);skip.textContent=q.off?'恢復':'略過';info.textContent=q.l+(locked()?'':' · 進線候選 ('+q.start.map(fmt).join(', ')+')');draw()}
+function move(s){let i=parts.indexOf(sel);parts.splice(i,1);parts.splice(i+s,0,sel);refresh();choose(sel)}
+up.onclick=()=>move(-1);down.onclick=()=>move(1);reverse.onclick=()=>{sel.p.reverse();refresh()};skip.onclick=()=>{sel.off=!sel.off;refresh()};lead.onchange=refresh
+const screenPt=([x,y])=>[X+x*zoom,Y-y*zoom],world=e=>[(e.offsetX-X)/zoom,(Y-e.offsetY)/zoom]
+function fitView(){let a=Infinity,b=a,c=-a,d=c;for(let o of raw)for(let [x,y]of o.p){a=Math.min(a,x);b=Math.min(b,y);c=Math.max(c,x);d=Math.max(d,y)}zoom=Math.min((cv.width-130)/(c-a||1),(cv.height-175)/(d-b||1));X=(cv.width-(a+c)*zoom)/2;Y=(cv.height+(b+d)*zoom)/2+20;draw()}
+function line(p,color,w=1.6){ctx.beginPath();for(let v of p)ctx.lineTo(...screenPt(v));ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke()}
+function dot(v,c,r=4){ctx.beginPath();ctx.arc(...screenPt(v),r,0,7);ctx.fillStyle=c;ctx.fill()}
+function draw(){let w=cv.width,h=cv.height;ctx.clearRect(0,0,w,h);ctx.strokeStyle='#192838';ctx.lineWidth=1;ctx.beginPath();for(let x=X%32;x<w;x+=32){ctx.moveTo(x,0);ctx.lineTo(x,h)}for(let y=Y%32;y<h;y+=32){ctx.moveTo(0,y);ctx.lineTo(w,y)}ctx.stroke()
+let last;ctx.font='bold 12px Consolas';for(let q of parts){line(q.p,q.off?'#455368':sel==q?'#fff':q.depth%2?'#59dec3':'#68acff',q==sel?2.6:1.6)
+if(!q.off&&!locked()){let i=Math.floor((q.p.length-1)/4),a=screenPt(q.p[i]),b=screenPt(q.p[i+1]);ctx.save();ctx.translate(...mix(a,b,.5));ctx.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-5,-5);ctx.lineTo(-5,5);ctx.fillStyle='#ffcc78';ctx.fill();ctx.restore()}if(show.classList.contains('on')&&!q.off&&!locked()){if(last){ctx.setLineDash([4,6]);line([last,q.start],'#52657c',1);ctx.setLineDash([])}last=q.path[1];line(q.path.slice(0,2),'#ffae61',2);dot(q.start,'#6af3ae');let [x,y]=screenPt(q.start);ctx.fillStyle='#152f44';ctx.fillRect(x+6,y-20,23,18);ctx.fillStyle='#fff';ctx.fillText(q.id,x+10,y-7)}}
+for(let p of bad)line(p,'#ff6969',3)
+let t=total*seek.value/1000;pct.textContent=Math.round(seek.value/10)+'%';if(t)for(let r of track){let v=mix(r.x,r.y,Math.min(1,(t-r.t)/r.s));line([r.x,v],'#ffc463',3);if(t<=r.t+r.s){dot(v,'white',5);break}}
+for(let v of measure)dot(v,'#ff83bc');if(measure.length==2)line(measure,'#ff83bc');note.textContent=measure.length==2?' 量測 '+fmt(D(...measure))+' mm ':ruler.classList.contains('on')?' 點選兩點量測（無吸附） ':''
+}
+new ResizeObserver(()=>{cv.width=cv.clientWidth;cv.height=cv.clientHeight;fitView()}).observe(cv)
+fit.onclick=fitView;show.onclick=()=>{show.classList.toggle('on');draw()};ruler.onclick=()=>{measure=[];ruler.classList.toggle('on');draw()}
+cv.onwheel=e=>{e.preventDefault();let v=world(e);zoom=Math.max(.000001,Math.min(1e7,zoom*(e.deltaY<0?1.15:1/1.15)));X=e.offsetX-v[0]*zoom;Y=e.offsetY+v[1]*zoom;draw()}
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag=[e.offsetX,e.offsetY,X,Y]}
+cv.onpointermove=e=>{hud.textContent='X '+world(e).map(fmt).join('   Y ')+'   mm';if(drag){X=drag[2]+e.offsetX-drag[0];Y=drag[3]+e.offsetY-drag[1];draw()}}
+cv.onpointerup=e=>{if(!drag)return;let moved=D(drag,[e.offsetX,e.offsetY]);drag=null;if(moved>4)return;let v=world(e);if(ruler.classList.contains('on')){if(measure.length==2)measure=[];measure.push(v);draw();return}
+let best=12/zoom,pick;for(let q of parts)q.p.slice(1).forEach((b,i)=>{let a=q.p[i],s=((v[0]-a[0])*(b[0]-a[0])+(v[1]-a[1])*(b[1]-a[1]))/(D(a,b)**2||1),d=D(v,mix(a,b,Math.max(0,Math.min(1,s))));if(d<best){best=d;pick=q}});if(pick)choose(pick)}
+reset.onclick=()=>{stop();draw()};seek.oninput=draw;seek.step='any';let clock;play.onclick=()=>{if(+seek.value>=1000)seek.value=0;playing=!playing;clock=performance.now();play.textContent=playing?'Ⅱ 暫停':'▶ 模擬'}
+setInterval(()=>{if(playing){let now=performance.now();seek.value=+seek.value+(now-clock)*parseFloat(speed.value)/20;clock=now;if(+seek.value>=1000){playing=false;play.textContent='▶ 重播'}draw()}},30)
+save.onclick=()=>{let a=[0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1009',0,'ENDSEC',0,'SECTION',2,'ENTITIES'];for(let q of parts)if(!q.off){a.push(0,'POLYLINE',8,'CUT_'+q.id,66,1,10,0,20,0,30,0,70,1);for(let [x,y] of q.p.slice(0,-1))a.push(0,'VERTEX',8,'CUT_'+q.id,10,x.toFixed(8),20,y.toFixed(8),30,0);a.push(0,'SEQEND',8,'CUT_'+q.id)}a.push(0,'ENDSEC',0,'EOF','');let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([a.join('\r\n')]));link.download='WireCut_preview_mm.dxf';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)}
+function parseDXF(s,title){
+let rows=s.trim().split(/\r?\n/),a=[],unknown=new Set(),unit=0,ent=false,records=[],count=0
+for(let i=0;i<rows.length-1;i+=2){let k=+rows[i],v=rows[i+1].trim();if(k==9&&v=='$INSUNITS')unit=+rows[i+3];if(k==2&&v=='ENTITIES'){ent=true;continue}if(!ent)continue;if(k==0){if(v=='ENDSEC')break;records.push({type:v,g:[]})}else records.at(-1)?.g.push([k,v])}
+let factor=({1:25.4,2:304.8,4:1,5:10,6:1000})[unit]
+if(!factor&&unit)throw Error('未支援此單位 '+unit)
+for(let j=0;j<records.length;j++){let {type,g}=records[j],o=Object.fromEntries(g),l=o[8]||'0',x=+o[10],y=+o[20],p=[]
+if(+o[67]||(+o[210]||+o[220]||o[230]!=null&&+o[230]!=1)){unknown.add('非平面或圖紙空間');continue}
+if(type=='LINE')p=[[x,y],[+o[11],+o[21]]]
+else if(type=='CIRCLE')p=arc(x,y,+o[40])
+else if(type=='ARC'){let b=+o[51];if(b<=+o[50])b+=360;p=arc(x,y,+o[40],o[50]*pi/180,b*pi/180)}
+else if(type=='LWPOLYLINE'||type=='POLYLINE'){
+let pts=[]
+if(type=='POLYLINE'){while(records[j+1]?.type=='VERTEX'){let r=Object.fromEntries(records[++j].g);pts.push([+r[10],+r[20],+r[42]||0])}if(records[j+1]?.type=='SEQEND')j++;if(o[70]&126){unknown.add('3D/擬合多段線');continue}}
+else for(let [k,v] of g){if(k==10)pts.push([+v,NaN,0]);if(k==20)pts.at(-1)[1]=+v;if(k==42)pts.at(-1)[2]=+v}
+if(o[70]&1)pts.push(pts[0])
+pts.forEach(([x,y,b],i)=>{let next=pts[i+1];if(b&&next){let [u,v]=next,f=(1-b*b)/(4*b),cx=(x+u)/2-(v-y)*f,cy=(y+v)/2+(u-x)*f,start=Math.atan2(y-cy,x-cx);p.push(...arc(cx,cy,D([x,y],[cx,cy]),start,start+4*Math.atan(b)).slice(0,-1))}else p.push([x,y])})
+}else{unknown.add(type);continue}
+p=p.filter((v,i)=>!i||D(v,p[i-1])>1e-10)
+if(p.length<2||p.some(v=>v.some(x=>!Number.isFinite(x))))throw Error('無效幾何 '+type)
+count+=p.length;if(count>80000||a.length>=2500)throw Error('超出原型容量')
+a.push({l,p:p.map(v=>v.map(x=>x*(factor||1)))})}
+if(!a.length)throw Error('找不到可讀取的 2D ASCII DXF 圖元')
+demo.selectedIndex=0;loadData(a,title,(unit?'':'未指定單位，假設 mm。')+(unknown.size?'已略過 '+[...unknown].join(', '):'')+' 僅取 XY，請核對尺寸。')}
+async function read(f){if(!f)return;if(demo.selectedIndex===0&&!confirm('開啟新圖會取代目前的圖面與路徑設定，確定繼續？'))return;try{if(!f||f.size>8000000)throw Error('請選擇 8 MB 以內的 DXF');parseDXF(await f.text(),f.name)}catch(e){alert('匯入失敗：'+e.message)}}
+file.onchange=()=>{read(file.files[0]);file.value=''};window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();read(e.dataTransfer.files[0])}
+const machineChoice=$('machine'),fields=[$('modelA'),$('modelB')];
+function updateMachines(){for(let opt of Array.from(machineChoice.options).slice(1)){let b=opt.value==='5',model=fields[+b].value.trim();opt.textContent=opt.value+' 號機 · '+(b?'B':'A')+' 組'+(model?' · '+model:'')}}
+for(let f of fields){let key='WireCut.v03.'+f.id;try{f.value=localStorage.getItem(key)||''}catch{$('storageNote').textContent='瀏覽器未開放儲存，型號僅在本次有效。'}f.oninput=()=>{updateMachines();try{localStorage.setItem(key,f.value)}catch{$('storageNote').textContent='型號僅在本次有效。'}}}
+updateMachines();demo.selectedIndex=1;sample(0)
+</script></html>
