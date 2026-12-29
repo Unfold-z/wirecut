@@ -2,11 +2,20 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#0a111b;color:#e3ebf4;font:14px "Segoe UI","Microsoft JhengHei",sans-serif;min-width:880px}header,footer,nav,.row{display:flex;align-items:center;gap:9px}header,footer{padding:0 20px;background:#121d2b;height:68px}b{font-size:21px;letter-spacing:-.6px}i{color:#55e1c3;font-style:normal}small,#info{color:#98acbf}button,select,input{font:inherit;color:inherit;background:#1c2b3d;border:1px solid #33475c;border-radius:7px;padding:8px 11px;cursor:pointer}button:hover,button.on{border-color:#55e1c3;color:#55e1c3}button:disabled{opacity:.4;cursor:default}.primary{background:#62e4c9;color:#082820!important;font-weight:bold}main{display:grid;grid-template-columns:1fr 305px;height:calc(100vh - 136px);min-height:500px}article{position:relative}canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:crosshair}nav,#hud,#note{position:absolute;left:18px;top:16px}#hud{top:auto;bottom:16px;font:13px Consolas;color:#a6b9ce;pointer-events:none}#note{top:65px;color:#ffc06b;background:#101b29;max-width:90%}aside{overflow:auto;background:#101b29;padding:17px;border-left:1px solid #263649}h3{font-size:14px;margin:18px 0 10px;border-top:1px solid #29394a;padding-top:14px}.grow{flex:1}#summary{background:#182838;border-radius:9px;padding:13px;line-height:1.9}label{display:block;padding:4px;overflow-wrap:anywhere}input{accent-color:#58dbc0}#queue button{display:block;width:100%;text-align:left;margin:5px 0;font:14px Consolas,"Microsoft JhengHei"}#queue{max-height:250px;overflow:auto}#warn{color:#ffbc70;font-size:13px;line-height:1.6}p{line-height:1.7;color:#91a6bb;font-size:13px}#seek{min-width:90px}#name{max-width:21vw;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #audit{max-height:130px;overflow:auto}#audit button,.row button{font-size:13px;padding:6px 8px;white-space:nowrap}#audit .row{margin:4px 0}#audit button:first-child{flex:1;text-align:left;color:#ffbe78}#format{width:100%}aside{padding:14px}#queue{max-height:195px}#risk{color:#ffbc70} #limits label{display:flex;align-items:center;gap:6px}#limits input{margin-left:auto;width:100px;padding:5px}#limits{margin:8px 0}#ruleStatus{margin:6px 0}#audit{max-height:210px}#cutPicker{background:#122131;color:#eef6ff;border:1px solid #446074;border-radius:16px;padding:26px;width:min(420px,95vw)}#cutPicker::backdrop{background:#020912bc}#cutPicker button{display:block;width:100%;margin:9px 0;text-align:left;padding:13px}#cutPicker h2{margin:0}#scopeBox{border-bottom:1px solid #314156;margin-bottom:14px;padding-bottom:12px}#scopeBox select{width:100%;margin:8px 0}#scopeBox label{font-size:13px}#scopeHint{display:block;line-height:1.6}</style>
-<header><b><i>◩</i> WireCut</b><small>v0.9.4　本機處理</small><span class=grow id=name></span><select id=demo><option disabled>選擇範例</option><option>多孔模板</option><option>齒輪輪廓</option><option>沖壓模具</option><option>異形滑塊</option><option>多件排列</option><option>上下異形</option><option>斷線與重疊</option><option>U 形開口補框</option></select><input hidden type=file id=file accept=".dxf"><button onclick="file.click()">＋ 開啟 DXF</button><button class=primary id=save>匯出輪廓</button></header>
+<header><b><i>◩</i> WireCut</b><small>v0.9.5　本機處理</small><span class=grow id=name></span><select id=demo><option disabled>選擇範例</option><option>多孔模板</option><option>齒輪輪廓</option><option>沖壓模具</option><option>異形滑塊</option><option>多件排列</option><option>上下異形</option><option>斷線與重疊</option></select><input hidden type=file id=file accept=".dxf"><button onclick="file.click()">＋ 開啟 DXF</button><button class=primary id=save>匯出輪廓</button></header>
 <main><article><canvas id=cv></canvas><nav><button id="tapCut" class="on" aria-pressed="true">✓ 點選加工</button><button id=fit>⊞ 全圖</button><button id=ruler>↔ 量測</button><button id=order>自動排序</button><button id=show class=on>顯示路徑</button></nav><div id=note></div><div id=hud></div></article>
-<aside><details id="slotPanel"><summary style="cursor:pointer;color:#62e4c9">矩形開口補框 · <span id="slotCount"></span></summary><label>向外延伸 <input type="number" id="slotExtra" min="0" step="any" value="2" style="width:80px"> mm</label><select id="slotPick" aria-label="選擇開口"></select><p id="slotInfo"></p><button id="slotSave" class="primary" style="width:100%">下載紅框 DXF</button><small>只辨識閉合外框上的直角平底槽。紅框獨立匯出，不改原圖或加工路徑。請核對延伸區有無干涉。</small></details><section id="scopeBox"><strong>加工範圍</strong><button id="pinkSwitch" style="width:100%;margin:6px 0" hidden>只割粉紅內孔</button><select id="cutScope" aria-label="加工範圍"><option value="none">手動點選 · 從空白開始</option><option value="inner">只割內孔</option><option value="outer">只割外型</option><option value="all">全部輪廓</option></select><label><input type="checkbox" id="omitRound"> 內孔略過正圓孔</label><div class=row><button id="clearCuts">全部取消</button><button id="allCuts">全部加入</button></div><button id="moveLead" style="width:100%;margin-top:8px">移引線 · 點選輪廓邊</button><button id="seqBtn" style="width:100%;margin:8px 0">依點選順序重排</button><small id="scopeHint"></small></section><div class=row style="margin-bottom:9px"><strong>FANUC</strong><select class=grow id=machine aria-label="機台"><option value="">未指定機台</option><option value="1">1 號機 · A 組</option><option value="2">2 號機 · A 組</option><option value="3">3 號機 · A 組</option><option value="5">5 號機 · B 組</option></select></div><details style="margin-bottom:14px"><summary style="cursor:pointer;color:#62e4c9">四台共用 NC 檔 · 型號設定</summary><label>A 組　1、2、3 號機<input style="width:100%" id=modelA maxlength=60 placeholder="型號待補"></label><label>B 組　5 號機<input style="width:100%" id=modelB maxlength=60 placeholder="型號待補"></label><small id=storageNote>型號僅存於此瀏覽器。機台選擇只作標記，不改變路徑。</small></details><div id=summary></div><section style="border:1px solid #345265;border-radius:9px;padding:11px;margin:10px 0"><i>碎線重接 · 相接端點自動合併</i><p id="joined" style="margin:6px 0"></p><label><input type="checkbox" id="frameLines" checked> 最外層純直線框保留分段</label><button id="joinSave" class="primary" style="width:100%">下載重接 DXF</button><small>依原座標輸出啟用的封閉輪廓。圓孔保留為圓，開放鏈及圖塊不匯出。</small></section><div id=warn></div><div id=risk></div><details open><summary style="margin:12px 0;cursor:pointer;color:#62e4c9">重接與健檢　<span id=countIssues></span></summary><div id="limits"><label>重接誤差 <input id=tol type=number min=0 max=1 step=any value=0.005> mm</label><label>最短直線 <input id=minSeg type=number min=0 step=any value=0.2> mm</label><label>最小 R <input id=minRad type=number min=0 step=any value=0.2> mm</label></div><div class=row><button id=autoJoin class=primary>自動重接</button><button id=undoFix>復原重接</button></div><div id=actual style="font-size:13px;color:#afc9e5;margin-top:10px"></div><p id=ruleStatus></p><div id=audit></div><small>0 表示不補縫或不設下限。直線端點吸附重接，不新增短線。兩端均為圓弧時保留待查，最小 R 含圓孔。只補同層、唯一配對且能封閉的間隙，最多 1 mm。點選異常定位。重接、復原及切換圖層會重設路徑。曲線交叉採取樣檢查。</small></details><h3>圖層</h3><div id=layers></div><h3>切割順序　<small>預設順時針</small></h3><div class=row><button id=up>↑ 提前</button><button id=down>↓ 延後</button><button id=reverse>反向</button><button id=skip>略過</button></div><div class=row style="margin:8px 0"><button id=pin>鎖定順位</button><button id=manual>指定穿線點</button><button id=autoIn>自動</button></div><div id=queue></div><p id=info></p><h3>DXF 輸出 · mm</h3><select id=format><option value=bulge>帶圓弧多段線 · 保留方向</option><option value=native>原生 LINE / ARC / CIRCLE</option></select><small>原生圓與圓弧不記錄加工走向。</small><h3>預覽設定</h3><select id="lengthMode"><option value="auto">自動長度 · 異形最長 3 mm</option><option value="fixed">固定長度</option></select><select id="circleLead" aria-label="正圓孔自動引線"><option value="center">正圓孔 · 從圓心引入</option><option value="limit">正圓孔 · 最長 3 mm</option></select><label>固定長度 <input type=number min=0 max=100 step=.5 value=3 id=lead style="width:75px"> mm</label><p>點邊吸附直線或圓弧中點，正圓孔預設右上 45°，可用移引線換方向。內孔沿線段中點的垂線或圓弧法線搜尋淨空較大的位置，外型向外按邊長估算。綠點為內孔穿線候選或外框進線位置，紅線為引入，虛線表示移動。依包含層數推定內外，未檢查材料、夾具與干涉。</p><small>共用 FANUC NC · 尚未開放輸出</small><p>僅供幾何預覽。顯示與路徑檢查採折線近似，匯出僅含可見且啟用的封閉輪廓，無補正、無加工碼。請勿直接上機。</p></aside></main>
+<aside><button style="width:100%;margin-bottom:12px" class="primary" id="diffOpen">原料 × 成品 ｜ 自動產生差異路徑</button><section id="scopeBox"><strong>加工範圍</strong><button id="pinkSwitch" style="width:100%;margin:6px 0" hidden>只割粉紅內孔</button><select id="cutScope" aria-label="加工範圍"><option value="none">手動點選 · 從空白開始</option><option value="inner">只割內孔</option><option value="outer">只割外型</option><option value="all">全部輪廓</option></select><label><input type="checkbox" id="omitRound"> 內孔略過正圓孔</label><div class=row><button id="clearCuts">全部取消</button><button id="allCuts">全部加入</button></div><button id="moveLead" style="width:100%;margin-top:8px">移引線 · 點選輪廓邊</button><button id="seqBtn" style="width:100%;margin:8px 0">依點選順序重排</button><small id="scopeHint"></small></section><div class=row style="margin-bottom:9px"><strong>FANUC</strong><select class=grow id=machine aria-label="機台"><option value="">未指定機台</option><option value="1">1 號機 · A 組</option><option value="2">2 號機 · A 組</option><option value="3">3 號機 · A 組</option><option value="5">5 號機 · B 組</option></select></div><details style="margin-bottom:14px"><summary style="cursor:pointer;color:#62e4c9">四台共用 NC 檔 · 型號設定</summary><label>A 組　1、2、3 號機<input style="width:100%" id=modelA maxlength=60 placeholder="型號待補"></label><label>B 組　5 號機<input style="width:100%" id=modelB maxlength=60 placeholder="型號待補"></label><small id=storageNote>型號僅存於此瀏覽器。機台選擇只作標記，不改變路徑。</small></details><div id=summary></div><section style="border:1px solid #345265;border-radius:9px;padding:11px;margin:10px 0"><i>碎線重接 · 相接端點自動合併</i><p id="joined" style="margin:6px 0"></p><label><input type="checkbox" id="frameLines" checked> 最外層純直線框保留分段</label><button id="joinSave" class="primary" style="width:100%">下載重接 DXF</button><small>依原座標輸出啟用的封閉輪廓。圓孔保留為圓，開放鏈及圖塊不匯出。</small></section><div id=warn></div><div id=risk></div><details open><summary style="margin:12px 0;cursor:pointer;color:#62e4c9">重接與健檢　<span id=countIssues></span></summary><div id="limits"><label>重接誤差 <input id=tol type=number min=0 max=1 step=any value=0.005> mm</label><label>最短直線 <input id=minSeg type=number min=0 step=any value=0.2> mm</label><label>最小 R <input id=minRad type=number min=0 step=any value=0.2> mm</label></div><div class=row><button id=autoJoin class=primary>自動重接</button><button id=undoFix>復原重接</button></div><div id=actual style="font-size:13px;color:#afc9e5;margin-top:10px"></div><p id=ruleStatus></p><div id=audit></div><small>0 表示不補縫或不設下限。直線端點吸附重接，不新增短線。兩端均為圓弧時保留待查，最小 R 含圓孔。只補同層、唯一配對且能封閉的間隙，最多 1 mm。點選異常定位。重接、復原及切換圖層會重設路徑。曲線交叉採取樣檢查。</small></details><h3>圖層</h3><div id=layers></div><h3>切割順序　<small>預設順時針</small></h3><div class=row><button id=up>↑ 提前</button><button id=down>↓ 延後</button><button id=reverse>反向</button><button id=skip>略過</button></div><div class=row style="margin:8px 0"><button id=pin>鎖定順位</button><button id=manual>指定穿線點</button><button id=autoIn>自動</button></div><div id=queue></div><p id=info></p><h3>DXF 輸出 · mm</h3><select id=format><option value=bulge>帶圓弧多段線 · 保留方向</option><option value=native>原生 LINE / ARC / CIRCLE</option></select><small>原生圓與圓弧不記錄加工走向。</small><h3>預覽設定</h3><select id="lengthMode"><option value="auto">自動長度 · 異形最長 3 mm</option><option value="fixed">固定長度</option></select><select id="circleLead" aria-label="正圓孔自動引線"><option value="center">正圓孔 · 從圓心引入</option><option value="limit">正圓孔 · 最長 3 mm</option></select><label>固定長度 <input type=number min=0 max=100 step=.5 value=3 id=lead style="width:75px"> mm</label><p>點邊吸附直線或圓弧中點，正圓孔預設右上 45°，可用移引線換方向。內孔沿線段中點的垂線或圓弧法線搜尋淨空較大的位置，外型向外按邊長估算。綠點為內孔穿線候選或外框進線位置，紅線為引入，虛線表示移動。依包含層數推定內外，未檢查材料、夾具與干涉。</p><small>共用 FANUC NC · 尚未開放輸出</small><p>僅供幾何預覽。顯示與路徑檢查採折線近似，匯出僅含可見且啟用的封閉輪廓，無補正、無加工碼。請勿直接上機。</p></aside></main>
 <footer><button id=play class=primary>▶ 模擬</button><button id=reset>↺</button><input class=grow type=range id=seek min=0 max=1000 value=0><span id=pct>0%</span><select id=speed><option>1×</option><option>3×</option><option>10×</option></select><small>滾輪縮放 · 拖曳平移 · 拖入新 DXF 會取代目前圖面</small></footer>
-<dialog id="cutPicker"><h2>這張圖要割哪裡？</h2><button class="primary" id="pinkManual" hidden>手動點選粉紅內孔 · 保留底圖</button><button class="primary" id="pinkOnly" hidden>只割粉紅內孔</button><p id="scopeCounts"></p><button class="primary" id="onlyIn">只割內孔</button><button id="onlyOut">只割外型</button><button id="bothCuts">全部輪廓</button><button id="noCuts">手動點選 · 按點選順序編號</button><small>按封閉輪廓的包含層數判斷。點選加工時，紫色為已選。灰線只供參考，不加引線、不模擬、不匯出。可在右側更改。</small></dialog><script>
+<dialog id="diffBox" style="background:#101b29;color:#e2edf5;width:min(880px,90vw);border:1px solid #456078;border-radius:14px;overflow:auto">
+<button style="float:right" id="diffClose">關閉</button><h2>原料與成品比對</h2>
+<p>兩圖須同原點、方向及比例，僅留單一封閉直線外框。未指定單位以 mm 讀取。</p>
+<label>① 原料 DXF <input type="file" accept=".dxf" id="stockFile"></label>
+<label>② 成品 DXF <input type="file" accept=".dxf" id="partFile"></label>
+<p><button class="primary" id="diffRun">比對並產生路徑</button> <button id="diffDemo">試看雙缺口範例</button></p>
+<canvas width="1200" height="580" id="diffView" style="display:block;position:static;width:100%;height:auto;background:#08121c;cursor:default"></canvas>
+<p>灰線 原料　<span style="color:#76e5cd">綠色 成品</span>　<span style="color:#ffc26f">橘色 移除區</span>　<span style="color:#ff7272">紅線 新切邊</span></p>
+<p id="diffMsg" role="status"></p><button id="diffSave" disabled>下載差異路徑 DXF</button>
+<p>只輸出新切邊，保留開口。未加引線、補正或機台碼。請核對疊圖及穿線位置。</p></dialog><dialog id="cutPicker"><h2>這張圖要割哪裡？</h2><button class="primary" id="pinkManual" hidden>手動點選粉紅內孔 · 保留底圖</button><button class="primary" id="pinkOnly" hidden>只割粉紅內孔</button><p id="scopeCounts"></p><button class="primary" id="onlyIn">只割內孔</button><button id="onlyOut">只割外型</button><button id="bothCuts">全部輪廓</button><button id="noCuts">手動點選 · 按點選順序編號</button><small>按封閉輪廓的包含層數判斷。點選加工時，紫色為已選。灰線只供參考，不加引線、不模擬、不匯出。可在右側更改。</small></dialog><script>
 const $=id=>document.getElementById(id),ctx=cv.getContext('2d'),pi=Math.PI,D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t),fmt=x=>x.toFixed(2),arc=curve,box=(x,y,w,h)=>[[x,y],[x+w,y],[x+w,y+h],[x,y+h],[x,y]],len=p=>p.slice(1).reduce((s,v,i)=>s+D(v,p[i]),0),inside=([x,y],p)=>p.slice(1).reduce((c,[u,v],i)=>{let [a,b]=p[i];return (v>y)!=(b>y)&&x<(a-u)*(y-v)/(b-v)+u?!c:c},false)
 let raw=[],parts=[],bad=[],layersOff=new Set(),sel,zoom=1,X=0,Y=0,measure=[],drag,playing=false,track=[],total=0,msg='',dual=false
 let placing=false,mark=null,fixed=[],issues=[],curves=new Map(),chainLayer=new Map()
@@ -272,51 +281,6 @@ if(code.length<=160){let key=code.map((_,i)=>code.slice(i).concat(code.slice(0,i
 let repeated=[...shapes.values()].filter(x=>x>1).sort((a,b)=>b-a)
 $('joined').textContent=lines+' 直線 ＋ '+arcs+' 圓弧 → '+blocks+' 閉環，另有 '+circles+' 圓孔。'+(repeated.length?'相同形狀（平移比對）各 '+repeated.join('、')+' 件。':'')
 }
-let slots=[],slotFrames=[]
-function findSlots(){
-slots=[]
-for(let q of parts){
-if(q.depth||dual)continue
-let e=q.edges,n=e.length
-if(n<5)continue
-for(let i=0;i<n;i++){
-let five=[0,1,2,3,4].map(j=>e[(i+j)%n])
-if(five.some(t=>t.obj))continue
-let [prev,left,base,right,next]=five
-let unit=t=>t.a.map((v,k)=>(t.b[k]-v)/D(t.a,t.b))
-let u=unit(base),out=[-u[1],u[0]],depth=D(left.a,left.b)
-if([prev,next].some(t=>D(unit(t),u)>1e-9)||D(unit(right),out)>1e-9||D(unit(left),out.map(x=>-x))>1e-9||Math.abs(depth-D(right.a,right.b))>1e-8)continue
-slots.push({a:left.a,b:left.b,c:right.a,d:right.b,out,depth,width:D(base.a,base.b)})
-}}
-$('slotCount').textContent=slots.length+' 處'
-let pick=$('slotPick')
-pick.replaceChildren()
-for(let i=0;i<=slots.length;i++){let option=document.createElement('option');option.value=String(i);option.textContent=i?'開口 '+i+' · 寬 '+fmt(slots[i-1].width)+' × 深 '+fmt(slots[i-1].depth):'全部開口';pick.append(option)}
-pick.value='0'
-$('slotPanel').open=slots.length>0
-slotPreview()
-}
-function slotPreview(){
-let extra=Number($('slotExtra').value),id=Number($('slotPick').value)
-let valid=$('slotExtra').value!==''&&Number.isFinite(extra)&&extra>=0
-slotFrames=valid?slots.filter((s,i)=>!id||i+1===id).map(({a,b,c,d,out})=>{
-let extend=v=>v.map((x,k)=>x+extra*out[k]),top=extend(a)
-return [top,extend(d),c,b,top]}):[]
-$('slotSave').disabled=!slotFrames.length
-let f=slotFrames[0]
-$('slotInfo').textContent=!valid?'請輸入非負延伸量':!f?'未找到矩形開口':slotFrames.length===1?'紅框寬 '+fmt(D(f[0],f[1]))+' × 高 '+fmt(D(f[1],f[2]))+' mm':slotFrames.length+' 個紅框，各外延 '+fmt(extra)+' mm'
-}
-$('slotExtra').oninput=$('slotPick').onchange=()=>{slotPreview();draw()}
-$('slotPanel').ontoggle=()=>draw()
-function slotDXF(){
-let a=[0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1015',9,'$INSUNITS',70,4,0,'ENDSEC',0,'SECTION',2,'ENTITIES']
-for(let f of slotFrames){
-a.push(0,'LWPOLYLINE',100,'AcDbEntity',8,'SLOT_FRAME',62,1,100,'AcDbPolyline',90,4,70,1)
-for(let [x,y] of f.slice(0,4))a.push(10,x,20,y)}
-return [...a,0,'ENDSEC',0,'EOF',''].join('\r\n')}
-$('slotSave').onclick=()=>{
-if(!slotFrames.length)return
-let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([slotDXF()]));link.download='WireCut-Slot-mm.dxf';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)}
 function rejoinedDXF(){
 let a=[0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1015',9,'$INSUNITS',70,4,0,'ENDSEC',0,'SECTION',2,'ENTITIES']
 function entity(name,layer,kind){a.push(0,name,100,'AcDbEntity',8,layer,100,kind)}
@@ -417,7 +381,6 @@ let a=[],add=(p,l='CUT')=>a.push({p,l}),hole=(x,y,r)=>add(arc(x,y,r),'HOLES'),sl
 if(k==1){let p=Array.from({length:96},(_,i)=>arc(0,0,i%4<2?48:41,i*pi/48,i*pi/48,1)[0]);add([...p,p[0]]);hole(0,0,13);for(let i=0;i<6;i++)hole(28*Math.cos(i*pi/3),28*Math.sin(i*pi/3),4)}
 else if(k==4){for(let x of [0,65,130])for(let y of [0,45]){add(box(x,y,55,35));slot(x+15,y+17,25,6)}}
 else if(k==5){add(box(0,0,120,80),'下輪廓');add([[18,8],[98,20],[112,65],[8,72],[18,8]],'上輪廓')}
-else if(k==7){add([[0,0],[0,50],[20,50],[20,30],[40,30],[40,50],[60,50],[60,0],[0,0]])}
 else if(k==6){add([[0,0],[70,0]]);add([[70,0],[70,50],[0,50],[0,.005]]);add([[0,0],[70,0]]);hole(32,22,8)}
 else{add([[0,8],[8,0],[152,0],[160,8],[160,92],[152,100],[8,100],[0,92],[0,8]]);for(let x of [12,148])for(let y of [12,88])hole(x,y,4)
 if(k==0){hole(80,50,19);for(let x of [32,110])for(let y of [30,70])slot(x,y,18,6)}
@@ -459,7 +422,7 @@ p=p.filter((v,i)=>i===p.length-1||D(v,p[i+1])>1e-10);if(D(p[0],p.at(-1))<1e-7)cl
 function close(p,l){if(p.length<4||Math.abs(winding(p))<1e-12){chainLayer.set(p,l);bad.push(p);return}p=[...p.slice(0,-1),p[0]];if(winding(p)>0)p.reverse();parts.push({p,l,size:exact(p)})}
 while(open.length){let {p,l}=open.pop();p=p.slice();for(let end=0;end<2;end++){while(D(p[0],p.at(-1))>1e-7){let hits=open.filter(o=>o.l==l&&[o.p[0],o.p.at(-1)].some(v=>D(v,p.at(-1))<1e-7));if(hits.length!=1)break;let o=hits[0];open.splice(open.indexOf(o),1);p=p.concat((D(o.p[0],p.at(-1))<1e-7?o.p:o.p.slice().reverse()).slice(1))}p.reverse()}p=p.filter((v,i)=>i===p.length-1||D(v,p[i+1])>1e-10);if(D(p[0],p.at(-1))<1e-7)close(p,l);else {chainLayer.set(p,l);bad.push(p)}}
 for(let q of parts)q.depth=dual?0:(pinkMode?1:0)+parts.filter(r=>r!==q&&inside(q.p[0],r.p)).length
-prepareBounds();joinReport();findSlots();applyScope();inspect();warn.textContent=[msg,bad.length?'紅色開放鏈或退化圖形 '+bad.length:'',dup?'完全重複已略過 '+dup:'',over?'重合線段 '+over:''].filter(Boolean).join(' · ');sortParts()}
+prepareBounds();joinReport();applyScope();inspect();warn.textContent=[msg,bad.length?'紅色開放鏈或退化圖形 '+bad.length:'',dup?'完全重複已略過 '+dup:'',over?'重合線段 '+over:''].filter(Boolean).join(' · ');sortParts()}
 
 pin.onclick=()=>{finishSeq();if(sel){sel.pin=!sel.pin;refresh();choose(sel)}}
 manual.onclick=()=>{moveMode(false);if(sel&&!sel.off&&!locked()){placing=!placing;manual.classList.toggle('on',placing);draw()}}
@@ -501,7 +464,6 @@ let last;ctx.font='bold 12px Consolas';for(let q of parts){line(q.p,q.off?(pinkM
 if(!q.off&&!locked()){let i=Math.floor((q.p.length-1)/4),a=screenPt(q.p[i]),b=screenPt(q.p[i+1]);ctx.save();ctx.translate(...mix(a,b,.5));ctx.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-5,-5);ctx.lineTo(-5,5);ctx.fillStyle='#ffcc78';ctx.fill();ctx.restore()}if(q.failed&&!q.off){dot(q.path[1],'#ffb74e',5);last=null}else if(show.classList.contains('on')&&!q.off&&!locked()){if(last){ctx.setLineDash([4,6]);line([last,q.start],'#52657c',1);ctx.setLineDash([])}last=q.path[1];line(q.path.slice(0,2),'#ff5353',2);dot(q.start,'#6af3ae');let [x,y]=screenPt(q.start);ctx.fillStyle='#152f44';ctx.fillRect(x+6,y-20,23,18);ctx.fillStyle='#fff';ctx.fillText(q.id,x+10,y-7)}}
 for(let p of bad)line(p,'#ff6969',3);for(let v of violations)if(!v.q?.off)dot(v.v,'#ff725c',4);for(let o of proposal){line(o.p,'#f9d862',3);dot(o.p[0],'#f9d862',4)}if(mark){dot(mark,'#ff4477',9);dot(mark,'white',3)}
 let t=total*seek.value/1000;pct.textContent=Math.round(seek.value/10)+'%';if(t)for(let r of track){let v=mix(r.x,r.y,Math.min(1,(t-r.t)/r.s));line([r.x,v],'#ffc463',3);if(t<=r.t+r.s){dot(v,'white',5);break}}
-if($('slotPanel').open)for(let f of slotFrames)line(f,'#ff4343',3)
 for(let v of measure)dot(v,'#ff83bc');if(measure.length==2)line(measure,'#ff83bc');note.textContent=movingLead?'點已選輪廓換邊，順序不變 · 按「完成移引線」結束':placing?'點選穿線位置，會投影至入口法線 · 再按指定穿線點可取消':measure.length==2?' 量測 '+fmt(D(...measure))+' mm ':ruler.classList.contains('on')?' 點選兩點量測（無吸附） ':''
 }
 new ResizeObserver(()=>{cv.width=cv.clientWidth;cv.height=cv.clientHeight;fitView()}).observe(cv)
@@ -520,7 +482,7 @@ tapPart(pick)}}
 reset.onclick=()=>{stop();draw()};seek.oninput=draw;seek.step='any';let clock;play.onclick=()=>{if(+seek.value>=1000)seek.value=0;playing=!playing;clock=performance.now();play.textContent=playing?'Ⅱ 暫停':'▶ 模擬'}
 setInterval(()=>{if(playing){let now=performance.now();seek.value=+seek.value+(now-clock)*parseFloat(speed.value)/20;clock=now;if(+seek.value>=1000){playing=false;play.textContent='▶ 重播'}draw()}},30)
 save.onclick=()=>{let a=exportGeometry();let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([a]));link.download='WireCut_preview_mm.dxf';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)}
-function parseDXF(s,title){
+function parseDXF(s,title,compare=false){
 let mirrored=0;let rows=s.trim().split(/\r?\n/),a=[],unknown=new Set(),unit=0,ent=false,records=[],count=0
 for(let i=0;i<rows.length-1;i+=2){let k=+rows[i],v=rows[i+1].trim();if(k==9&&v=='$INSUNITS')unit=+rows[i+3];if(k==2&&v=='ENTITIES'){ent=true;continue}if(!ent)continue;if(k==0){if(v=='ENDSEC')break;records.push({type:v,g:[]})}else records.at(-1)?.g.push([k,v])}
 let factor=({1:25.4,2:304.8,4:1,5:10,6:1000})[unit]
@@ -546,13 +508,92 @@ for(let v of p){v[0]*=-1;if(v.seg){let g=v.seg.obj;if(!seen.has(g)){g.x*=-1;g.st
 if(type==='ARC')mirrored++}
 let scale=factor||1,scaled=new Set();for(let v of p)if(v.seg){let o=v.seg.obj;if(!scaled.has(o)){scaled.add(o);o.x*=scale;o.y*=scale;o.r*=scale}v.seg.end=v.seg.end.map(x=>x*scale)}a.push({l,aci:Math.abs(+o[62]),p:p.map(v=>Object.assign(v.map(x=>x*scale),{seg:v.seg}))})}
 if(!a.length)throw Error('找不到可讀取的 2D ASCII DXF 圖元')
+if(compare){if(unknown.size)throw Error("請移除未支援圖元 "+[...unknown].join(", "));return a}
 tapMode(true);scopeMode="none";$("omitRound").checked=false;demo.selectedIndex=0;loadData(a,title,(mirrored?'負 Z 圓弧已轉正 '+mirrored+' 段。':'')+(unit?'':'未指定單位，假設 mm。')+(unknown.size?'已略過 '+[...unknown].join(', '):'')+' 僅取 XY，請核對尺寸。')}
 async function read(f){if(!f)return;if(demo.selectedIndex===0&&!confirm('開啟新圖會取代目前的圖面與路徑設定，確定繼續？'))return;try{if(!f||f.size>8000000)throw Error('請選擇 8 MB 以內的 DXF');parseDXF(await f.text(),f.name);if(parts.length)$("cutPicker").showModal()}catch(e){alert('匯入失敗：'+e.message)}}
 file.onchange=()=>{read(file.files[0]);file.value=''};window.ondragover=e=>e.preventDefault();window.ondrop=e=>{e.preventDefault();read(e.dataTransfer.files[0])}
 const machineChoice=$('machine'),fields=[$('modelA'),$('modelB')];
 function updateMachines(){for(let opt of Array.from(machineChoice.options).slice(1)){let b=opt.value==='5',model=fields[+b].value.trim();opt.textContent=opt.value+' 號機 · '+(b?'B':'A')+' 組'+(model?' · '+model:'')}}
 for(let f of fields){let key='WireCut.v03.'+f.id;try{f.value=localStorage.getItem(key)||''}catch{$('storageNote').textContent='瀏覽器未開放儲存，型號僅在本次有效。'}f.oninput=()=>{updateMachines();try{localStorage.setItem(key,f.value)}catch{$('storageNote').textContent='型號僅在本次有效。'}}}
+const diffPen=$('diffView').getContext('2d')
+let diffResult=[],diffToken=0
+function diffReset(){
+diffToken++;diffResult=[];$('diffSave').disabled=true;$('diffMsg').textContent=''
+diffPen.clearRect(0,0,1200,580)}
+function outline(rows){
+let pool=rows.map(o=>o.p.slice()),p=pool.pop()
+if(!p||rows.some(o=>o.p.some(v=>v.seg)))throw Error('目前僅接受直線外框，不會將弧線折線化。')
+while(D(p[0],p.at(-1))>1e-8){
+let hits=pool.filter(r=>[r[0],r.at(-1)].some(v=>D(v,p.at(-1))<=1e-8))
+if(hits.length!==1)throw Error('外框斷開或分支，請先重接。')
+let r=pool.splice(pool.indexOf(hits[0]),1)[0]
+if(D(r[0],p.at(-1))>1e-8)r.reverse()
+p.push(...r.slice(1))}
+if(pool.length||p.length<4||p.length>1501||Math.abs(winding(p))<1e-8)throw Error('每張圖限一個有效外框，最多 1500 段，請移除內孔與參考線。')
+p[p.length-1]=p[0]
+for(let i=1;i<p.length;i++){
+if(D(p[i-1],p[i])<=1e-8)throw Error('有退化邊')
+for(let j=1;j<i;j++){
+let h=hit(p[i-1],p[i],p[j-1],p[j])
+if(h&&(h.kind==='重疊'||(i!==j+1&&!(j===1&&i===p.length-1))))throw Error('外框交叉或重疊')}}
+return winding(p)>0?p.reverse():p}
+function diffPaths(a,b){
+let paths=[],run=null,eps=1e-8
+for(let i=1;i<b.length;i++){
+let v=b[i-1],w=b[i],len=D(v,w),ts=[0,1],same=[]
+let param=p=>((p[0]-v[0])*(w[0]-v[0])+(p[1]-v[1])*(w[1]-v[1]))/(len*len)
+for(let j=1;j<a.length;j++){
+let x=a[j-1],y=a[j]
+if(Math.abs(cross(v,w,x))<=eps*len&&Math.abs(cross(v,w,y))<=eps*len){
+let [lo,hi]=[param(x),param(y)].sort((l,r)=>l-r)
+lo=Math.max(0,lo);hi=Math.min(1,hi)
+if(hi>lo){ts.push(lo,hi);same.push([lo,hi])}
+}else{let h=hit(v,w,x,y);if(h){let t=param(h.v);if(t>0&&t<1)ts.push(t)}}}
+ts.sort((l,r)=>l-r)
+for(let k=1;k<ts.length;k++){
+let lo=ts[k-1],hi=ts[k],m=(lo+hi)/2
+if((hi-lo)*len<=eps)continue
+if(same.some(([x,y])=>x<=m&&m<=y)){run=null;continue}
+if(!inside(mix(v,w,m),a))throw Error('成品超出原料，請核對兩圖的原點、方向和單位。')
+let start=mix(v,w,lo)
+if(!run||D(run.at(-1),start)>eps){run=[start];paths.push(run)}
+run.push(mix(v,w,hi))}}
+if(paths.length>1&&D(paths.at(-1).at(-1),paths[0][0])<=eps){let last=paths.pop();paths[0]=last.concat(paths[0].slice(1))}
+return paths}
+function showDiff(stock,part,demo=false){
+let a=outline(stock),b=outline(part),c=diffPen
+let xs=a.map(v=>v[0]),ys=a.map(v=>v[1]),l=Math.min(...xs),r=Math.max(...xs),u=Math.max(...ys),d=Math.min(...ys),z=Math.min(1110/(r-l),500/(u-d))
+function trace(p,color,width,fill){
+c.beginPath();for(let [x,y] of p)c.lineTo(600+(x-(l+r)/2)*z,290-(y-(u+d)/2)*z)
+if(fill){c.fillStyle=fill;c.fill()}c.strokeStyle=color;c.lineWidth=width;c.stroke()}
+trace(a,'#afbfcd',5,'#744829');trace(b,'#76e5cd',2,'#163d41')
+diffResult=diffPaths(a,b)
+let length=0
+for(let p of diffResult){trace(p,'#ff5757',5);for(let i=1;i<p.length;i++)length+=D(p[i-1],p[i])}
+$('diffMsg').textContent=(demo?'範例 ｜ ':'')+(diffResult.length?diffResult.length+' 條路徑 · 總長 '+fmt(length)+' mm · 移除面積 '+fmt((winding(b)-winding(a))/2)+' mm²':'兩張圖的外框相同，無需切割。')
+$('diffSave').disabled=!diffResult.length}
+function diffDXF(){
+let a=[0,'SECTION',2,'HEADER',9,'$ACADVER',1,'AC1015',9,'$INSUNITS',70,4,0,'ENDSEC',0,'SECTION',2,'ENTITIES']
+for(let p of diffResult){
+let closed=D(p[0],p.at(-1))<=1e-8,n=p.length-Number(closed)
+a.push(0,'LWPOLYLINE',100,'AcDbEntity',8,'CUT_DIFF',62,1,100,'AcDbPolyline',90,n,70,Number(closed))
+for(let [x,y] of p.slice(0,n))a.push(10,x,20,y)}
+return [...a,0,'ENDSEC',0,'EOF',''].join('\r\n')}
+$('diffOpen').onclick=()=>$('diffBox').showModal()
+$('diffClose').onclick=()=>$('diffBox').close()
+$('stockFile').onchange=$('partFile').onchange=diffReset
+$('diffDemo').onclick=()=>{diffReset();showDiff([{p:box(0,0,100,50)}],[{p:[[0,0],[0,50],[18,50],[18,30],[38,30],[38,50],[60,50],[70,35],[80,50],[100,50],[100,0],[0,0]]}],true)}
+$('diffRun').onclick=async()=>{
+diffReset();let token=diffToken
+try{let rows=await Promise.all(['stockFile','partFile'].map(async id=>{
+let f=$(id).files[0];if(!f||f.size>8000000)throw Error('請選擇兩份各 8 MB 以內的 DXF')
+return parseDXF(await f.text(),f.name,true)}))
+if(token===diffToken)showDiff(...rows)
+}catch(e){if(token===diffToken)$('diffMsg').textContent=e.message}}
+$('diffSave').onclick=()=>{if(!diffResult.length)return
+let link=document.createElement('a');link.href=URL.createObjectURL(new Blob([diffDXF()]));link.download='WireCut-Difference-mm.dxf';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)}
 updateMachines();demo.selectedIndex=1;sample(0)
 </script></html>
+
 
 
