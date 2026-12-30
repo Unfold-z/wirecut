@@ -1,0 +1,18 @@
+name: WireCut geometry checks
+on:
+  push:
+    paths: ['index.html', 'tests/**', '.github/workflows/wirecut-tests.yml']
+  pull_request:
+    paths: ['index.html', 'tests/**', '.github/workflows/wirecut-tests.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node tests/smoke.cjs index.html
